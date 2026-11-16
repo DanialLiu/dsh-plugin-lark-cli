@@ -13,13 +13,26 @@
 
 ## 安装
 
-已发布到 npm，直接通过 DSH 安装（核心包 `dsh-plugin-lark-cli-core` 会作为依赖自动引入）：
+插件已发布到 npm，但**不要**直接用 `npm install`：DeepSeek Harness 的标准方式是 `dsh plugin` 命令，它会把参数原样转给 pnpm，并在指定 profile 的目录里执行。核心包 `dsh-plugin-lark-cli-core` 会作为依赖自动引入。
 
 ```sh
 dsh plugin --profile <name> add dsh-plugin-lark-cli
 ```
 
-安装后重启应用/服务一次，在 **Plugins → Installed → dsh-plugin-lark-cli** 中即可看到飞书面板。需要 DSH 版本满足 `>=0.2.2-rc.1 <0.3.0`。
+`<name>` 是要安装到的 profile，例如 `web`、`tui`（`<name>` 对应 `$DSH_HOME/profiles` 下的目录，首次使用会自动初始化）。比如装到 `web`：
+
+```sh
+dsh plugin --profile web add dsh-plugin-lark-cli
+```
+
+升级与卸载同样走 `dsh plugin`：
+
+```sh
+dsh plugin --profile <name> update dsh-plugin-lark-cli
+dsh plugin --profile <name> remove dsh-plugin-lark-cli
+```
+
+安装后重启应用/服务一次，在 **Plugins → Installed → dsh-plugin-lark-cli** 中即可看到飞书面板。需要 DSH 版本满足 `>=0.2.2-rc.1 <0.3.0`，不满足时安装会被拒绝。
 
 ## 开发
 
@@ -51,13 +64,26 @@ Two npm packages live here:
 
 ## Install
 
-Published on npm. Install it through DSH (the core package `dsh-plugin-lark-cli-core` is pulled in as a dependency):
+The plugin is published on npm, but do **not** run a plain `npm install`: the standard DeepSeek Harness way is the `dsh plugin` command, which forwards its arguments verbatim to pnpm inside the chosen profile's directory. The core package `dsh-plugin-lark-cli-core` is pulled in as a dependency.
 
 ```sh
 dsh plugin --profile <name> add dsh-plugin-lark-cli
 ```
 
-Restart the app/server once, then open **Plugins → Installed → dsh-plugin-lark-cli** for the Feishu panel. Requires DSH `>=0.2.2-rc.1 <0.3.0`.
+`<name>` is the profile to install into, e.g. `web` or `tui` (a directory under `$DSH_HOME/profiles`, initialized on first use). For example, into `web`:
+
+```sh
+dsh plugin --profile web add dsh-plugin-lark-cli
+```
+
+Upgrade and uninstall go through `dsh plugin` as well:
+
+```sh
+dsh plugin --profile <name> update dsh-plugin-lark-cli
+dsh plugin --profile <name> remove dsh-plugin-lark-cli
+```
+
+Restart the app/server once, then open **Plugins → Installed → dsh-plugin-lark-cli** for the Feishu panel. Requires DSH `>=0.2.2-rc.1 <0.3.0`; other versions are refused at install time.
 
 ## Develop
 
