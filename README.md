@@ -11,6 +11,16 @@
 | [`dsh-plugin-lark-cli`](dsh-plugin-lark-cli) | `dsh-plugin-lark-cli` | 需要安装到 DSH 的插件包，请先阅读其 README。 |
 | [`dsh-plugin-lark-cli-core`](dsh-plugin-lark-cli-core) | `dsh-plugin-lark-cli-core` | 核心代码：宿主 API 与插件页面面板，由插件包自动引入。 |
 
+## 安装
+
+已发布到 npm，直接通过 DSH 安装（核心包 `dsh-plugin-lark-cli-core` 会作为依赖自动引入）：
+
+```sh
+dsh plugin --profile <name> add dsh-plugin-lark-cli
+```
+
+安装后重启应用/服务一次，在 **Plugins → Installed → dsh-plugin-lark-cli** 中即可看到飞书面板。需要 DSH 版本满足 `>=0.2.2-rc.1 <0.3.0`。
+
 ## 开发
 
 ```sh
@@ -38,6 +48,16 @@ Two npm packages live here:
 |---|---|---|
 | [`dsh-plugin-lark-cli`](dsh-plugin-lark-cli) | `dsh-plugin-lark-cli` | The DSH bundle to install. Start with its README. |
 | [`dsh-plugin-lark-cli-core`](dsh-plugin-lark-cli-core) | `dsh-plugin-lark-cli-core` | The code: host API and the Plugins-page panel. Pulled in by the bundle. |
+
+## Install
+
+Published on npm. Install it through DSH (the core package `dsh-plugin-lark-cli-core` is pulled in as a dependency):
+
+```sh
+dsh plugin --profile <name> add dsh-plugin-lark-cli
+```
+
+Restart the app/server once, then open **Plugins → Installed → dsh-plugin-lark-cli** for the Feishu panel. Requires DSH `>=0.2.2-rc.1 <0.3.0`.
 
 ## Develop
 
