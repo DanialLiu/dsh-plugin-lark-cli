@@ -15,6 +15,7 @@ export type ErrorCode =
   | 'job_in_progress' | 'not_installed' | 'already_installed' | 'not_bound' | 'no_update'
   | 'confirmation_required' | 'invalid_input' | 'cli_failed' | 'timeout' | 'network_unreachable'
   | 'not_writable' | 'no_job' | 'no_installer' | 'install_failed' | 'self_check_failed' | 'bad_request' | 'internal'
+  | 'bundled_node_missing' | 'install_output_unreadable'
 
 export interface ErrorInfo {
   code: ErrorCode

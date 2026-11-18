@@ -13,6 +13,11 @@ const mode = process.env.FAKE_PNPM_MODE ?? 'ok'
 console.log(`fake pnpm: ${argv.join(' ')}`)
 if (mode === 'hang') { setInterval(() => {}, 1000); await new Promise(() => {}) }
 if (mode === 'network') { console.error('ERR_PNPM_FETCH_FAIL getaddrinfo ENOTFOUND registry.npmjs.org'); process.exit(1) }
+if (mode === 'unreadable') {
+  console.error('postinstall: \uFFFD\uFFFD\uFFFD')
+  console.error('ELIFECYCLE: Command failed with exit code 1')
+  process.exit(1)
+}
 const bin = join(dir, 'node_modules', '@larksuite', 'cli', 'bin')
 mkdirSync(bin, { recursive: true })
 const target = join(bin, 'lark-cli')

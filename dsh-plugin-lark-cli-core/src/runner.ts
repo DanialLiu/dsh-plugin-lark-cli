@@ -175,8 +175,7 @@ export class Runner {
       const proc = child
       this.children.add(proc)
       const lines = { stdout: '', stderr: '' }
-      const feed = (stream: 'stdout' | 'stderr', chunk: Buffer): void => {
-        const text = chunk.toString('utf8')
+      const feed = (stream: 'stdout' | 'stderr', text: string): void => {
         if (stream === 'stdout') { if (stdout.length < max) stdout += text.slice(0, max - stdout.length) }
         else if (stderr.length < max) stderr += text.slice(0, max - stderr.length)
         if (options.onLine === undefined) return
@@ -189,8 +188,8 @@ export class Runner {
           index = lines[stream].indexOf('\n')
         }
       }
-      proc.stdout?.on('data', (chunk: Buffer) => { feed('stdout', chunk) })
-      proc.stderr?.on('data', (chunk: Buffer) => { feed('stderr', chunk) })
+      proc.stdout?.setEncoding('utf8').on('data', (text: string) => { feed('stdout', text) })
+      proc.stderr?.setEncoding('utf8').on('data', (text: string) => { feed('stderr', text) })
       const terminate = (): void => {
         if (proc.exitCode !== null || proc.signalCode !== null) return
         proc.kill('SIGTERM')

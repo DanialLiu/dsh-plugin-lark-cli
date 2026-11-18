@@ -44,9 +44,19 @@ async function installPackage(deps: Deps, installer: Installer, dir: string, ver
   }
   ctx.log(`installing ${spec} (${installer.description}); this downloads the program and can take a minute or two`)
   const tail: string[] = []
+  let unreadableOutput = false
   const run = deps.runner.start(installer.command, args, {
-    timeoutMs: deps.config().installTimeoutMs, signal: ctx.signal, cwd: dir, env: { ...installer.env, ...deps.env },
-    onLine: (line) => { const safe = redact(line); tail.push(safe); if (tail.length > 40) tail.shift(); ctx.log(safe) },
+    timeoutMs: deps.config().installTimeoutMs, signal: ctx.signal, cwd: dir, env: { ...deps.env, ...installer.env },
+    onLine: (line) => {
+      if (deps.platform === 'win32' && line.includes('\uFFFD')) {
+        unreadableOutput = true
+        return
+      }
+      const safe = redact(line)
+      tail.push(safe)
+      if (tail.length > 40) tail.shift()
+      ctx.log(safe)
+    },
   })
   ctx.onCleanup(() => { run.kill() })
   const result = await run.done
@@ -55,7 +65,7 @@ async function installPackage(deps: Deps, installer: Installer, dir: string, ver
   if (result.code !== 0) {
     const text = tail.join('\n')
     throw new JobFailure({
-      code: NETWORK.test(text) ? 'network_unreachable' : 'install_failed',
+      code: NETWORK.test(text) ? 'network_unreachable' : unreadableOutput ? 'install_output_unreadable' : 'install_failed',
       message: NETWORK.test(text) ? 'could not reach the package registry' : 'installing lark-cli failed',
       hint: tail.slice(-3).join(' | '), manualCommand: MANUAL_INSTALL,
     })

@@ -8,6 +8,7 @@ import { constants } from 'node:fs'
 import { delimiter, dirname, join } from 'node:path'
 import type { Deps } from './deps.ts'
 import { QUIET_ENV } from './runner.ts'
+import { JobFailure } from './types.ts'
 
 export interface Installer {
   kind: 'pnpm' | 'npm'
@@ -56,7 +57,18 @@ async function onPath(name: string, deps: Pick<Deps, 'processEnv' | 'home' | 'pl
 export async function resolveInstaller(deps: Deps, execPath: string = process.execPath, devPnpm: string | undefined = process.env.LARK_CLI_PNPM): Promise<Installer | null> {
   const bundled = await findBundledPnpm(execPath)
   if (bundled !== null) {
-    return { kind: 'pnpm', command: execPath, prefix: [bundled], env: { ELECTRON_RUN_AS_NODE: '1', ...QUIET_ENV }, description: 'bundled pnpm' }
+    const env: Installer['env'] = { ELECTRON_RUN_AS_NODE: '1', ...QUIET_ENV }
+    if (deps.platform === 'win32') {
+      const nodeDir = join(dirname(bundled), '..', '..', 'node', 'bin')
+      if (!(await exists(join(nodeDir, 'node.exe')))) {
+        throw new JobFailure({ code: 'bundled_node_missing', message: 'The bundled Node.js executable is missing' })
+      }
+      const inheritedPath = Object.entries({ ...deps.processEnv, ...deps.env })
+        .filter(([key]) => key.toLowerCase() === 'path')
+        .at(-1)?.[1]
+      env.PATH = inheritedPath ? `${nodeDir}${delimiter}${inheritedPath}` : nodeDir
+    }
+    return { kind: 'pnpm', command: execPath, prefix: [bundled], env, description: 'bundled pnpm' }
   }
   if (devPnpm !== undefined && devPnpm.trim().length > 0) {
     const [command, ...prefix] = devPnpm.trim().split(/\s+/)

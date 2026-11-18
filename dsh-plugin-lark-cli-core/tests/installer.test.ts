@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { delimiter, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { managedBinary } from '../src/cli-locator.ts'
-import type { Installer } from '../src/pnpm.ts'
+import { resolveInstaller, type Installer } from '../src/pnpm.ts'
 import { alive, FAKE_PNPM, finished, freshCliScript, makeHarness, until, type Harness } from './helpers.ts'
 
 function fakeInstaller(mode: string, tag = 'new'): () => Promise<Installer> {
@@ -15,6 +15,34 @@ function fresh(script = freshCliScript(), mode = 'ok', tag = 'new'): Harness {
 }
 
 describe('install', () => {
+  it('passes bundled Node to Windows lifecycle scripts and diagnoses a missing executable', async () => {
+    const h = fresh()
+    const deps = { ...h.deps, platform: 'win32' as const, processEnv: { Path: 'system-tools' } }
+    const root = join(h.home, 'Example App')
+    const runtime = join(root, 'Resources', 'runtime', 'primary-runtime', 'dependencies')
+    const pnpmDir = join(runtime, 'pnpm', 'bin')
+    const nodeDir = join(runtime, 'node', 'bin')
+    const exe = join(root, 'Example App.exe')
+    mkdirSync(pnpmDir, { recursive: true })
+    writeFileSync(join(pnpmDir, 'pnpm.cjs'), '')
+    await expect(resolveInstaller(deps, exe)).rejects.toMatchObject({ info: { code: 'bundled_node_missing' } })
+    mkdirSync(nodeDir, { recursive: true })
+    writeFileSync(join(nodeDir, 'node.exe'), '')
+    await expect(resolveInstaller(deps, exe)).resolves.toMatchObject({
+      command: exe,
+      env: { ELECTRON_RUN_AS_NODE: '1', PATH: `${nodeDir}${delimiter}system-tools` },
+    })
+  })
+
+  it('replaces garbled Windows install output with a typed error and keeps readable diagnostics', async () => {
+    const h = makeHarness(freshCliScript(), {}, { platform: 'win32', installerOverride: fakeInstaller('unreadable') }, false)
+    await h.core.install(true)
+    const job = await finished(h.core)
+    expect(job.failure).toMatchObject({ code: 'install_output_unreadable' })
+    expect(job.failure?.hint).toContain('ELIFECYCLE')
+    expect(job.log.join('\n')).not.toContain('\uFFFD')
+  })
+
   it('asks for confirmation first and says what it will do', async () => {
     const h = fresh()
     await expect(h.core.install(false)).rejects.toMatchObject({ name: 'ConfirmationRequired', details: { package: '@larksuite/cli', target: h.prefix } })
