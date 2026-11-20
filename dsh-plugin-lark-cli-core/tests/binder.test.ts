@@ -167,7 +167,7 @@ describe('binding continues into the personal-account step', () => {
       ...UNBOUND_SCRIPT,
       'config init --app-id cli_abc12345 --app-secret-stdin --brand feishu': { readStdin: true, stdout: 'ok\n' },
       'auth status': { stdout: '{"identities":{"user":{"status":"missing"}}}' },
-      'auth login --no-wait --json': { stdout: '{"verification_url":"https://example.test/v","device_code":"dc-1","expires_in":300}' },
+      'auth login --no-wait --json --domain all': { stdout: '{"verification_url":"https://example.test/v","device_code":"dc-1","expires_in":300}' },
       'auth login --device-code dc-1': { hang: true },
     })
     await h.core.getStatus()

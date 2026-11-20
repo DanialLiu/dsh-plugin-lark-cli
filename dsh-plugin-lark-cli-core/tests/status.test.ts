@@ -75,6 +75,22 @@ describe('StatusService', () => {
     expect(s.user).toMatchObject({ status: 'authorized', userName: '测试用户' })
   })
 
+  it('reports which offered scopes the personal account has not granted yet', async () => {
+    const authed = JSON.parse(fixture('auth-status-user-ok.json'))
+    authed.identities.user.scope = 'calendar:calendar:read offline_access'
+    const offered = { userScopes: ['calendar:calendar:read', 'calendar:calendar.event:read', 'offline_access', 'im:message.send_as_user'] }
+    const { service } = setup({ ...BOUND, 'auth status --json --verify': { stdout: JSON.stringify(authed) }, 'auth scopes': { stdout: JSON.stringify(offered) } })
+    const s = await service.get()
+    expect(s.user.scopes).toEqual({ granted: 2, available: 3, missing: 1, missingSample: ['calendar:calendar.event:read'] })
+  })
+
+  it('scope coverage stays unknown when the offered scopes cannot be read', async () => {
+    const authed = JSON.parse(fixture('auth-status-user-ok.json'))
+    authed.identities.user.scope = 'offline_access'
+    const { service } = setup({ ...BOUND, 'auth status --json --verify': { stdout: JSON.stringify(authed) }, 'auth scopes': { stderr: 'boom', code: 1 } })
+    expect((await service.get()).user.scopes).toBeNull()
+  })
+
   it('rebind-required when the app exists but the bot identity fails', async () => {
     const { service } = setup({ ...BOUND, 'auth status --json --verify': { stdout: fixture('auth-status-bot-broken.json') } })
     const s = await service.get()

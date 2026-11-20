@@ -47,10 +47,22 @@ export interface Binding {
   botReady: boolean
 }
 
+/** How much of what the app offers the personal account has actually granted. */
+export interface ScopeCoverage {
+  granted: number
+  available: number
+  /** Offered by the app but not granted yet (may need an administrator's approval). */
+  missing: number
+  /** A few of the missing scope names, for display. */
+  missingSample: string[]
+}
+
 export interface UserAuthorization {
   status: UserAuthStatus
   userName: string | null
   expiresAt: string | null
+  /** null = not authorized, or it could not be determined. */
+  scopes: ScopeCoverage | null
 }
 
 export interface SkillsInfo {

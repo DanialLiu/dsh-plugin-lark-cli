@@ -320,12 +320,29 @@ export function LarkTab({ t }: LarkTabProps): ReactNode {
           <div className={css.cardHead}><h3 className={css.cardTitle}>{t('step3')}</h3>
             {user.status === 'authorized' ? <StateDot state="done" /> : null}</div>
           {user.status === 'authorized'
-            ? <span>{user.userName !== null ? t('userAuthorized', { name: user.userName }) : t('userAuthorizedNoName')}</span>
+            ? (
+              <>
+                <span>{user.userName !== null ? t('userAuthorized', { name: user.userName }) : t('userAuthorizedNoName')}</span>
+                {user.scopes !== null && user.scopes.missing === 0 && <span className={css.muted}>{t('scopeFull', { count: user.scopes.granted })}</span>}
+                {user.scopes !== null && user.scopes.missing > 0 && (
+                  <>
+                    <span className={css.warn}>{t('scopePartial', { granted: user.scopes.granted, available: user.scopes.available, missing: user.scopes.missing })}</span>
+                    <span className={css.muted}>{t('scopePartialHint')}{user.scopes.missingSample.length > 0 ? ` ${user.scopes.missingSample.join(', ')}${user.scopes.missing > user.scopes.missingSample.length ? ' …' : ''}` : ''}</span>
+                    <div className={css.row}>
+                      <Button variant="primary" size="sm" disabled={busy || jobActive} onClick={() => { void startAuthorize() }}>{t('authorizeMore')}</Button>
+                    </div>
+                  </>
+                )}
+              </>
+            )
             : (
-              <div className={css.row}>
-                <Button variant="primary" size="sm" disabled={busy || jobActive} onClick={() => { void startAuthorize() }}>{t('authorize')}</Button>
+              <>
                 {user.status === 'expired' && <span className={css.warn}>{t('userExpired')}</span>}
-              </div>
+                <div className={css.row}>
+                  <Button variant="primary" size="sm" disabled={busy || jobActive} onClick={() => { void startAuthorize() }}>{t('authorize')}</Button>
+                </div>
+                <span className={css.muted}>{t('authorizeDesc')}</span>
+              </>
             )}
         </section>
       )}

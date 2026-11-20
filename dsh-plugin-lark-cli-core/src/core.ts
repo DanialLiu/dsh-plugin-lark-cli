@@ -120,7 +120,7 @@ export class LarkCore {
     const current = await this.status.get()
     if (current.binding === null) throw new ApiError({ code: 'not_bound', message: 'bind a Feishu app first' })
     if (confirm !== true) {
-      throw new ConfirmationRequired('this signs in as you, with lark-cli\'s default scope', { scope: 'lark-cli-default' })
+      throw new ConfirmationRequired('this signs in as you, with every scope that needs no administrator approval', { scope: 'all-domains' })
     }
     return this.jobs.start({ kind: 'authorize', timeoutMs: this.deps.config().bindTimeoutMs }, ctx => runAuthorize(this.deps, ctx, cli))
   }

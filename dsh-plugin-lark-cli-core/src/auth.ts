@@ -1,6 +1,6 @@
 /**
- * Personal-account authorization = lark-cli's device flow, with lark-cli's default scope (the plugin never picks
- * domains). `auth login --no-wait --json` returns the link and a device code at once; a second, background
+ * Personal-account authorization = lark-cli's device flow, asking for the maximum scope: every domain (`--domain all`),
+ * i.e. everything the user can grant without an administrator. Scopes the organization restricts are refused by Feishu. `auth login --no-wait --json` returns the link and a device code at once; a second, background
  * `--device-code` call completes it when the user is done in the browser.
  */
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -24,7 +24,7 @@ const str = (v: unknown): string | undefined => (typeof v === 'string' && v.leng
 export async function runAuthorize(deps: Deps, ctx: JobContext, cli: LocatedCli): Promise<void> {
   const dir = await mkdtemp(join(tmpdir(), 'dsh-lark-cli-'))
   ctx.onCleanup(async () => { await rm(dir, { recursive: true, force: true }) })
-  const started = await deps.runner.run(cli.path, ['auth', 'login', '--no-wait', '--json'], {
+  const started = await deps.runner.run(cli.path, ['auth', 'login', '--no-wait', '--json', '--domain', 'all'], {
     timeoutMs: deps.config().statusTimeoutMs * 2, signal: ctx.signal, env: deps.env,
   })
   if (ctx.signal.aborted) throw new Error('aborted')

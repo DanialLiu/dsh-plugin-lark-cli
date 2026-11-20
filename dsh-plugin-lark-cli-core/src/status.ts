@@ -11,7 +11,7 @@ import { installPrefixOf, type Deps } from './deps.ts'
 import { compareVersions, locateCli, parseVersion, type LocatedCli } from './cli-locator.ts'
 import { inspectSkills, type SkillsStatusHint } from './skills.ts'
 import { jsonOf, QUIET_ENV } from './runner.ts'
-import type { Binding, Brand, CliInfo, ErrorInfo, IntegrationStatus, Job, UpdateState, UserAuthorization } from './types.ts'
+import type { Binding, Brand, CliInfo, ErrorInfo, IntegrationStatus, Job, ScopeCoverage, UpdateState, UserAuthorization } from './types.ts'
 
 interface UpdateCache {
   state: Exclude<UpdateState, 'checking'>
@@ -20,6 +20,9 @@ interface UpdateCache {
   checkedAt: number
   skills: SkillsStatusHint | null
 }
+
+/** lark-cli never requests these in bulk (an administrator often has to review them), so they do not count as missing. */
+const BATCH_EXCLUDED = new Set(['im:message.send_as_user'])
 
 type Json = Record<string, unknown>
 const asObject = (value: unknown): Json | undefined => (typeof value === 'object' && value !== null ? value as Json : undefined)
@@ -116,7 +119,7 @@ export class StatusService {
       probe: path => this.probe(path),
     })
     this.located = located
-    const noUser: UserAuthorization = { status: 'unauthorized', userName: null, expiresAt: null }
+    const noUser: UserAuthorization = { status: 'unauthorized', userName: null, expiresAt: null, scopes: null }
     if (located === null) {
       return this.store({
         state: 'not-installed', cli: null, binding: null, user: noUser,
@@ -164,7 +167,9 @@ export class StatusService {
       }
     }
 
-    const user = this.userFrom(asObject(identities?.user), auth.parsed !== undefined)
+    const userJson = asObject(identities?.user)
+    const user = this.userFrom(userJson, auth.parsed !== undefined)
+    if (user.status === 'authorized' && located !== null) user.scopes = await this.scopeCoverage(located.path, asString(userJson?.scope))
     this.ensureUpdateCheck(located)
     const cli = this.cliInfo(located)
     const skills = await inspectSkills(deps, located.version, this.update?.skills ?? null)
@@ -172,13 +177,28 @@ export class StatusService {
   }
 
   private userFrom(user: Json | undefined, authKnown: boolean): UserAuthorization {
-    if (user === undefined) return { status: authKnown ? 'unauthorized' : 'unknown', userName: null, expiresAt: null }
+    if (user === undefined) return { status: authKnown ? 'unauthorized' : 'unknown', userName: null, expiresAt: null, scopes: null }
     const name = asString(user.userName) ?? null
     const expires = asString(user.expiresAt) ?? asString(user.expires_at) ?? null
-    if (user.status === 'expired' || user.tokenStatus === 'expired') return { status: 'expired', userName: name, expiresAt: expires }
-    if (user.available === true) return { status: 'authorized', userName: name, expiresAt: expires }
-    if (user.status === 'missing') return { status: 'unauthorized', userName: null, expiresAt: null }
-    return { status: 'unknown', userName: name, expiresAt: expires }
+    if (user.status === 'expired' || user.tokenStatus === 'expired') return { status: 'expired', userName: name, expiresAt: expires, scopes: null }
+    if (user.available === true) return { status: 'authorized', userName: name, expiresAt: expires, scopes: null }
+    if (user.status === 'missing') return { status: 'unauthorized', userName: null, expiresAt: null, scopes: null }
+    return { status: 'unknown', userName: name, expiresAt: expires, scopes: null }
+  }
+
+  /**
+   * Granted scopes (`auth status`) against what the app offers the personal account (`auth scopes`). Scopes lark-cli withholds from
+   * bulk requests (batch-excluded) are not counted as missing. null when either side cannot be read: nothing is guessed.
+   */
+  private async scopeCoverage(path: string, grantedText: string | undefined): Promise<ScopeCoverage | null> {
+    if (grantedText === undefined) return null
+    const offered = await this.json(path, ['auth', 'scopes'], this.deps.config().statusTimeoutMs)
+    const list = offered.parsed?.userScopes
+    if (!Array.isArray(list)) return null
+    const granted = new Set(grantedText.split(/\s+/).filter(Boolean))
+    const available = [...new Set(list.filter((v): v is string => typeof v === 'string'))].filter(scope => !BATCH_EXCLUDED.has(scope))
+    const missing = available.filter(scope => !granted.has(scope))
+    return { granted: available.length - missing.length, available: available.length, missing: missing.length, missingSample: missing.slice(0, 8) }
   }
 
   private cliInfo(located: LocatedCli): CliInfo {

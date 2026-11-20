@@ -85,6 +85,11 @@ export const zh = {
   userAuthorizedNoName: '已授权',
   userExpired: '授权已过期',
   authorize: '授权个人账号',
+  authorizeMore: '补充授权',
+  authorizeDesc: '将授予所有无需管理员审批、由你本人即可授权的权限（含日历读取等）。',
+  scopeFull: '权限已齐全（共 {count} 项）。',
+  scopePartial: '已授权 {granted}/{available} 项权限，还有 {missing} 项未授权。',
+  scopePartialHint: '可点下方按钮补充授权；其中需要管理员审批的权限无法由你本人授予。未授权示例：',
 
 
   errLoad: '无法读取状态，请稍后重试。',
@@ -195,6 +200,11 @@ export const en: Record<LarkKey, string> = {
   userAuthorizedNoName: 'Authorized',
   userExpired: 'Authorization expired',
   authorize: 'Authorize personal account',
+  authorizeMore: 'Grant more',
+  authorizeDesc: 'Grants every permission you can authorize yourself without administrator approval (including calendar reading).',
+  scopeFull: 'All available permissions are granted ({count}).',
+  scopePartial: '{granted} of {available} permissions granted; {missing} not granted yet.',
+  scopePartialHint: 'Use the button below to grant more. Permissions that need administrator approval cannot be granted by you. Not granted, for example:',
 
 
   errLoad: 'Could not read the status. Please try again.',

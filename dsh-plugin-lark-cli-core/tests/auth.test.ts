@@ -4,7 +4,7 @@ import { BOUND_SCRIPT, finished, fixture, makeHarness, UNBOUND_SCRIPT, until } f
 const LOGIN = 'https://accounts.feishu.cn/oauth/device?user_code=WXYZ-9876'
 const base = {
   ...BOUND_SCRIPT,
-  'auth login --no-wait --json': { stdout: JSON.stringify({ ok: true, verification_url: LOGIN, device_code: 'dc-secret-123', expires_in: 600 }) },
+  'auth login --no-wait --json --domain all': { stdout: JSON.stringify({ ok: true, verification_url: LOGIN, device_code: 'dc-secret-123', expires_in: 600 }) },
   [`auth qrcode ${LOGIN} --output qr.png`]: { writeFile: ['qr.png', 'QR'] as [string, string] },
 }
 
@@ -12,7 +12,7 @@ describe('authorize the personal account', () => {
   it('needs confirmation and says it uses the default scope', async () => {
     const h = makeHarness(base)
     await h.core.getStatus()
-    await expect(h.core.authorize(false)).rejects.toMatchObject({ name: 'ConfirmationRequired', details: { scope: 'lark-cli-default' } })
+    await expect(h.core.authorize(false)).rejects.toMatchObject({ name: 'ConfirmationRequired', details: { scope: 'all-domains' } })
   })
 
   it('refuses when no app is bound', async () => {
@@ -22,7 +22,7 @@ describe('authorize the personal account', () => {
   })
 
   it('refuses a verification link that is not http(s), so the page never opens javascript: or file: URLs', async () => {
-    const h = makeHarness({ ...base, 'auth login --no-wait --json': { stdout: JSON.stringify({ ok: true, verification_url: 'javascript:alert(1)', device_code: 'dc-secret-123', expires_in: 600 }) } })
+    const h = makeHarness({ ...base, 'auth login --no-wait --json --domain all': { stdout: JSON.stringify({ ok: true, verification_url: 'javascript:alert(1)', device_code: 'dc-secret-123', expires_in: 600 }) } })
     await h.core.getStatus()
     await h.core.authorize(true)
     const job = await finished(h.core)
@@ -36,7 +36,7 @@ describe('authorize the personal account', () => {
     await h.core.authorize(true)
     await finished(h.core)
     const login = h.fake.calls().find(c => c.argv.includes('--no-wait'))
-    expect(login?.argv).toEqual(['auth', 'login', '--no-wait', '--json'])
+    expect(login?.argv).toEqual(['auth', 'login', '--no-wait', '--json', '--domain', 'all'])
   })
 
   it('shows link + QR while waiting, then the account becomes authorized', async () => {
