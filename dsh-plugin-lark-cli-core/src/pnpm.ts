@@ -58,16 +58,16 @@ export async function resolveInstaller(deps: Deps, execPath: string = process.ex
   const bundled = await findBundledPnpm(execPath)
   if (bundled !== null) {
     const env: Installer['env'] = { ELECTRON_RUN_AS_NODE: '1', ...QUIET_ENV }
-    if (deps.platform === 'win32') {
-      const nodeDir = join(dirname(bundled), '..', '..', 'node', 'bin')
-      if (!(await exists(join(nodeDir, 'node.exe')))) {
-        throw new JobFailure({ code: 'bundled_node_missing', message: 'The bundled Node.js executable is missing' })
-      }
-      const inheritedPath = Object.entries({ ...deps.processEnv, ...deps.env })
-        .filter(([key]) => key.toLowerCase() === 'path')
-        .at(-1)?.[1]
-      env.PATH = inheritedPath ? `${nodeDir}${delimiter}${inheritedPath}` : nodeDir
+    // pnpm runs dependency lifecycle scripts (lark-cli's postinstall is `node scripts/install.js`) through the system
+    // shell, which looks `node` up on PATH. Users may have no Node, so put the app's bundled one first (all platforms).
+    const nodeDir = join(dirname(bundled), '..', '..', 'node', 'bin')
+    if (!(await exists(join(nodeDir, deps.platform === 'win32' ? 'node.exe' : 'node')))) {
+      throw new JobFailure({ code: 'bundled_node_missing', message: 'The bundled Node.js executable is missing' })
     }
+    const inheritedPath = Object.entries({ ...deps.processEnv, ...deps.env })
+      .filter(([key]) => key.toLowerCase() === 'path')
+      .at(-1)?.[1]
+    env.PATH = inheritedPath ? `${nodeDir}${delimiter}${inheritedPath}` : nodeDir
     return { kind: 'pnpm', command: execPath, prefix: [bundled], env, description: 'bundled pnpm' }
   }
   if (devPnpm !== undefined && devPnpm.trim().length > 0) {

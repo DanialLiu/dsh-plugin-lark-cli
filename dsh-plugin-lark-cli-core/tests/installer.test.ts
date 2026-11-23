@@ -34,6 +34,21 @@ describe('install', () => {
     })
   })
 
+  it('puts bundled Node on PATH for macOS lifecycle scripts too', async () => {
+    const h = fresh()
+    const deps = { ...h.deps, platform: 'darwin' as const, processEnv: { PATH: '/usr/bin' } }
+    const root = join(h.home, 'Example.app', 'Contents')
+    const runtime = join(root, 'Resources', 'runtime', 'primary-runtime', 'dependencies')
+    const nodeDir = join(runtime, 'node', 'bin')
+    mkdirSync(join(runtime, 'pnpm', 'bin'), { recursive: true })
+    writeFileSync(join(runtime, 'pnpm', 'bin', 'pnpm.cjs'), '')
+    mkdirSync(nodeDir, { recursive: true })
+    writeFileSync(join(nodeDir, 'node'), '')
+    await expect(resolveInstaller(deps, join(root, 'MacOS', 'Example'))).resolves.toMatchObject({
+      env: { ELECTRON_RUN_AS_NODE: '1', PATH: `${nodeDir}${delimiter}/usr/bin` },
+    })
+  })
+
   it('replaces garbled Windows install output with a typed error and keeps readable diagnostics', async () => {
     const h = makeHarness(freshCliScript(), {}, { platform: 'win32', installerOverride: fakeInstaller('unreadable') }, false)
     await h.core.install(true)
