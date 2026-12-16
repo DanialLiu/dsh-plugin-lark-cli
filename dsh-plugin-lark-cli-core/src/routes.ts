@@ -38,6 +38,26 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> 
  */
 export type RequestFence = (request: { readonly headers: IncomingMessage['headers'] }) => 401 | 403 | undefined
 
+/** The parts of the host's `connection` service that tell which side checks a request. */
+export interface HostConnection {
+  /** dsh 0.2.x: the service answers for its routes' handlers. */
+  requestRejection?: RequestFence
+  /** dsh 0.3.0 and later: the web server authenticates every route, and checks its source, before calling the handler. */
+  authentication?: unknown
+}
+
+/**
+ * The fence for the running host: 0.2.x answers through `requestRejection`; from 0.3.0 the web server has already refused the
+ * request, so there is nothing left to check. A host that offers neither is refused rather than served unprotected.
+ */
+export function hostFence(connection: HostConnection): RequestFence {
+  return (request) => {
+    if ('requestRejection' in connection && connection.requestRejection !== undefined) return connection.requestRejection(request)
+    // Only `in`: reading the sub-service through the context throws for a plugin that did not inject it.
+    return 'authentication' in connection ? undefined : 403
+  }
+}
+
 /** Build the request handler for the whole prefix; every route, reads included, sits behind the fence. */
 export function createHandler(core: LarkCore, onError: (message: string) => void = () => {}, fence: RequestFence = () => undefined): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
   return async (req, res) => {

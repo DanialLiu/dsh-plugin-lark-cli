@@ -12,7 +12,7 @@ import { CONFIG_DEFAULTS, type LarkConfig } from './config-defaults.ts'
 import { LarkCore } from './core.ts'
 import type { Deps } from './deps.ts'
 import { Runner } from './runner.ts'
-import { createHandler, ROUTE_PREFIX, type RequestFence } from './routes.ts'
+import { createHandler, hostFence, ROUTE_PREFIX, type HostConnection, type RequestFence } from './routes.ts'
 
 export const name = 'lark-cli'
 export const inject = ['webServer', 'connection']
@@ -48,7 +48,7 @@ export function apply(ctx: Context, config: Config): void {
   }
   const core = new LarkCore(deps)
   // The browser-trust fence of the composition's `connection` service (its package is browser-side, so it is typed here).
-  const fence: RequestFence = request => (Reflect.get(ctx, 'connection') as { requestRejection: RequestFence }).requestRejection(request)
+  const fence: RequestFence = request => hostFence(Reflect.get(ctx, 'connection') as HostConnection)(request)
   const handler = createHandler(core, (message) => { ctx.logger.warn(`lark-cli: ${message}`) }, fence)
   ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: ROUTE_PREFIX, handler }), 'lark-cli: routes')
   // Unload and hot config changes must leave no child process, timer or temp file behind.

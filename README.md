@@ -32,7 +32,7 @@ dsh plugin --profile <name> update dsh-plugin-lark-cli
 dsh plugin --profile <name> remove dsh-plugin-lark-cli
 ```
 
-安装后重启应用/服务一次，在 **Plugins → Installed → dsh-plugin-lark-cli** 中即可看到飞书面板。需要 DSH 版本满足 `>=0.2.2-rc.1 <0.3.0`，不满足时安装会被拒绝。
+安装后重启应用/服务一次，在 **Plugins → Installed → dsh-plugin-lark-cli** 中即可看到飞书面板。需要 DSH 版本满足 `>=0.2.2-rc.1 <0.4.0`，不满足时安装会被拒绝。
 
 ## 开发
 
@@ -83,7 +83,7 @@ dsh plugin --profile <name> update dsh-plugin-lark-cli
 dsh plugin --profile <name> remove dsh-plugin-lark-cli
 ```
 
-Restart the app/server once, then open **Plugins → Installed → dsh-plugin-lark-cli** for the Feishu panel. Requires DSH `>=0.2.2-rc.1 <0.3.0`; other versions are refused at install time.
+Restart the app/server once, then open **Plugins → Installed → dsh-plugin-lark-cli** for the Feishu panel. Requires DSH `>=0.2.2-rc.1 <0.4.0`; other versions are refused at install time.
 
 ## Develop
 
