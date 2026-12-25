@@ -13,7 +13,7 @@ dsh plugin --profile <name> add ./dsh-plugin-lark-cli-0.1.0.tgz           # from
 
 This is a standard DSH bundle (`dsh.bundle`). It depends on [`dsh-plugin-lark-cli-core`](../dsh-plugin-lark-cli-core), the package that holds the code (a bundle's rows reference a separate plugin package; the same split the official bundles use). After installing, restart the app/server once: **Plugins → Installed → dsh-plugin-lark-cli**, and the Feishu panel is on its page.
 
-Requires a DSH version in `engines.dsh` (`>=0.2.2-rc.1 <0.3.0`); other versions are refused at install time. Both packages ship built files only; nothing is built on install, so no build permission (`allowBuilds`) is needed.
+Requires a DSH version in `engines.dsh` (`>=0.2.2-rc.1 <0.4.0`); other versions are refused at install time. Both packages ship built files only; nothing is built on install, so no build permission (`allowBuilds`) is needed.
 
 When installing from tarballs, install the core tarball first (`dsh plugin add ./dsh-plugin-lark-cli-core-0.1.0.tgz`) or publish both to a registry.
 

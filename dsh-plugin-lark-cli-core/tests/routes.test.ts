@@ -1,11 +1,11 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
-import { createHandler, ROUTE_PREFIX, type RequestFence } from '../src/routes.ts'
+import { createHandler, hostFence, ROUTE_PREFIX, type RequestFence } from '../src/routes.ts'
 import { BOUND_SCRIPT, makeHarness, UNBOUND_SCRIPT, until, type Harness } from './helpers.ts'
 
 let server: Server | undefined
-afterEach(async () => { await new Promise<void>(resolve => server?.close(() => { resolve() })); server = undefined })
+afterEach(async () => { const running = server; server = undefined; if (running !== undefined) await new Promise<void>(resolve => running.close(() => { resolve() })) })
 
 async function serve(h: Harness, fence?: RequestFence): Promise<string> {
   const handler = createHandler(h.core, undefined, fence)
@@ -91,5 +91,15 @@ describe('HTTP contract', () => {
     expect((await fetch(`${base}/bind`, { method: 'POST', headers: evil, body: JSON.stringify({ mode: 'existing', appId: 'cli_abc12345', appSecret: 'whatever-secret' }) })).status).toBe(403)
     expect(h.fake.calls().length).toBe(callsBefore)
     expect((await fetch(`${base}/status`)).status).toBe(200)
+  })
+
+  it('asks the host service on dsh 0.2.x, trusts the web server from 0.3.0, and refuses a host with neither', () => {
+    const request = { headers: { host: '127.0.0.1' } }
+    const old = { verdict: 401 as const, requestRejection() { return this.verdict } }
+    expect(hostFence(old)(request)).toBe(401)
+    expect(hostFence({ requestRejection: () => undefined })(request)).toBeUndefined()
+    // The context refuses to hand out a sub-service this plugin did not inject; its presence is all the fence may look at.
+    expect(hostFence({ get authentication(): unknown { throw new Error('not injected') } })(request)).toBeUndefined()
+    expect(hostFence({})(request)).toBe(403)
   })
 })
